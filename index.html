@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDM Rice Stock Management - Admin Panel</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#2563eb;--primary-dark:#1d4ed8;--primary-light:#dbeafe;--success:#10b981;--success-light:#d1fae5;--warning:#f59e0b;--warning-light:#fef3c7;--danger:#ef4444;--danger-light:#fee2e2;--info:#06b6d4;--info-light:#cffafe;--bg:#f1f5f9;--white:#fff;--dark:#1e293b;--sidebar-bg:#0f172a;--text:#1e293b;--text2:#64748b;--text3:#94a3b8;--border:#e2e8f0;--radius:8px;--shadow:0 1px 3px rgba(0,0,0,.1)}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+a{text-decoration:none;color:inherit}
+
+/* Layout */
+.app{display:flex;min-height:100vh}
+.sidebar{width:250px;background:var(--sidebar-bg);color:#fff;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100;transition:transform .3s}
+.sidebar-header{padding:18px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:12px}
+.logo-icon{width:40px;height:40px;background:var(--primary);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.logo-text h2{font-size:14px;font-weight:700}.logo-text p{font-size:10px;color:var(--text3)}
+.nav-title{padding:12px 18px 6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;margin:2px 8px;border-radius:var(--radius);cursor:pointer;font-size:13px;color:#cbd5e1;transition:all .2s;border:none;background:none;width:calc(100% - 16px);text-align:left}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-item.active{background:var(--primary);color:#fff;font-weight:600}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+
+.main{flex:1;margin-left:250px;display:flex;flex-direction:column}
+.topbar{height:60px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:50;box-shadow:var(--shadow)}
+.topbar h1{font-size:18px;font-weight:600}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.user-badge{display:flex;align-items:center;gap:8px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.user-name{font-size:12px;font-weight:600}.user-role{font-size:10px;color:var(--text2);text-transform:capitalize}
+.content{padding:20px;flex:1}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:none;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;font-family:inherit}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{background:#059669}
+.btn-warning{background:var(--warning);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{background:#dc2626}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}.btn-outline:hover{background:var(--bg)}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn-lg{padding:10px 24px;font-size:15px}
+.btn-block{width:100%;justify-content:center}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-group{display:flex;gap:4px}
+.btn-logout{padding:5px 12px;background:var(--danger-light);color:var(--danger);border:none;border-radius:var(--radius);cursor:pointer;font-size:12px;font-weight:500;transition:all .2s}
+.btn-logout:hover{background:var(--danger);color:#fff}
+
+/* Cards */
+.card{background:var(--white);border-radius:10px;border:1px solid var(--border);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header h3{font-size:15px;font-weight:600}
+.card-body{padding:18px}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px}
+.stat{background:var(--white);border-radius:10px;padding:16px;border:1px solid var(--border);display:flex;align-items:flex-start;gap:12px;transition:transform .2s,box-shadow .2s;box-shadow:var(--shadow)}
+.stat:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.stat-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.si-blue{background:var(--primary-light);color:var(--primary)}
+.si-green{background:var(--success-light);color:var(--success)}
+.si-yellow{background:var(--warning-light);color:var(--warning)}
+.si-red{background:var(--danger-light);color:var(--danger)}
+.si-cyan{background:var(--info-light);color:var(--info)}
+.stat h4{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.stat .val{font-size:24px;font-weight:700;margin-top:2px;line-height:1.1}
+.stat .sub{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* Table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--bg)}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border)}
+td{padding:10px 14px;font-size:13px;border-bottom:1px solid var(--border)}
+tr:hover{background:#f8fafc}
+tr:last-child td{border-bottom:none}
+
+/* Badge */
+.badge{display:inline-flex;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;text-transform:capitalize}
+.b-primary{background:var(--primary-light);color:var(--primary)}
+.b-success{background:var(--success-light);color:#065f46}
+.b-warning{background:var(--warning-light);color:#92400e}
+.b-danger{background:var(--danger-light);color:#991b1b}
+.b-info{background:var(--info-light);color:#155e75}
+.b-secondary{background:#f1f5f9;color:var(--text2)}
+
+/* Forms */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:var(--text)}
+.form-control{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;font-family:inherit;transition:all .15s;background:var(--white)}
+.form-control:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+select.form-control{appearance:none;background-image:url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3e%3cpolyline points='6,9 12,15 18,9'/%3e%3c/svg%3e");background-repeat:no-repeat;background-position:right 10px center;background-size:14px;padding-right:32px}
+textarea.form-control{resize:vertical;min-height:70px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.form-section{margin-bottom:20px}
+.form-section h3{font-size:14px;font-weight:700;margin-bottom:12px;padding-bottom:6px;border-bottom:2px solid var(--primary-light);color:var(--primary-dark)}
+.checkbox-row{display:flex;gap:20px;margin-top:6px}
+.checkbox-row label{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.checkbox-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary)}
+
+/* Filters */
+.filters{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.search-box{flex:1;min-width:200px;position:relative}
+.search-box input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px}
+.search-box input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.search-box .s-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:14px}
+.filter-sel{padding:9px 30px 9px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;background:var(--white);appearance:none;background-image:url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3e%3cpolyline points='6,9 12,15 18,9'/%3e%3c/svg%3e");background-repeat:no-repeat;background-position:right 8px center;background-size:14px}
+
+/* Page header */
+.page-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.page-hdr h2{font-size:20px;font-weight:700}
+.page-hdr p{color:var(--text2);font-size:13px}
+
+/* Pagination */
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--border)}
+.pg-info{font-size:12px;color:var(--text2)}
+.pg-btns{display:flex;gap:4px}
+.pg-btns button{padding:5px 10px;border:1px solid var(--border);background:var(--white);border-radius:6px;cursor:pointer;font-size:12px;transition:all .15s}
+.pg-btns button:hover:not(:disabled){background:var(--primary);color:#fff;border-color:var(--primary)}
+.pg-btns button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pg-btns button:disabled{opacity:.4;cursor:not-allowed}
+
+/* Empty */
+.empty{text-align:center;padding:50px 20px;color:var(--text2)}
+.empty .e-icon{font-size:40px;margin-bottom:12px;opacity:.5}
+.empty h3{font-size:16px;margin-bottom:6px;color:var(--text)}
+
+/* Login */
+.login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#667eea,#764ba2);padding:20px}
+.login-card{background:#fff;border-radius:12px;padding:36px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+.login-hdr{text-align:center;margin-bottom:28px}
+.login-hdr .l-icon{width:56px;height:56px;background:var(--primary-light);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px}
+.login-hdr h2{font-size:22px;font-weight:700}.login-hdr p{color:var(--text2);font-size:13px;margin-top:4px}
+.demo-info{background:var(--info-light);border:1px solid #a5f3fc;border-radius:var(--radius);padding:10px 14px;margin-top:16px;font-size:11px;color:#155e75;text-align:center}
+
+/* Alert */
+.alert{padding:10px 14px;border-radius:var(--radius);margin-bottom:14px;font-size:13px}
+.alert-err{background:var(--danger-light);color:#991b1b;border:1px solid #fca5a5}
+.alert-ok{background:var(--success-light);color:#065f46;border:1px solid #6ee7b7}
+
+/* Toast */
+.toast-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:var(--radius);color:#fff;font-size:13px;font-weight:500;animation:slideIn .3s ease;box-shadow:0 4px 12px rgba(0,0,0,.15);max-width:350px}
+.toast-success{background:#059669}.toast-error{background:#dc2626}.toast-info{background:#2563eb}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* Charts area */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.chart-box{background:var(--white);border-radius:10px;border:1px solid var(--border);padding:16px}
+.chart-box h3{font-size:14px;font-weight:600;margin-bottom:12px}
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:180px;padding:10px 0}
+.bar-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.bar{width:100%;border-radius:4px 4px 0 0;transition:height .5s ease;min-height:4px}
+.bar-label{font-size:9px;color:var(--text2);text-align:center;word-break:break-all}
+.bar-val{font-size:10px;font-weight:700;color:var(--text)}
+.donut-chart{display:flex;align-items:center;gap:20px;padding:10px}
+.donut-visual{position:relative;width:140px;height:140px;flex-shrink:0}
+.donut-legend{display:flex;flex-direction:column;gap:8px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* Quick actions */
+.quick-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+/* Modal */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}
+.modal{background:#fff;border-radius:12px;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:16px;font-weight:600}
+.modal-body{padding:18px}
+.modal-footer{padding:14px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.close-btn{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text2);padding:0;line-height:1}
+
+/* Detail row */
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-item{padding:6px 0}
+.detail-item .dl{font-size:10px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.detail-item .dv{font-size:13px;font-weight:500;margin-top:1px}
+
+/* Responsive */
+@media(max-width:768px){
+.sidebar{transform:translateX(-100%);width:240px}
+.sidebar.open{transform:translateX(0)}
+.main{margin-left:0}
+.topbar{left:0}
+.content{padding:14px}
+.stats{grid-template-columns:1fr 1fr}
+.form-row,.form-row3,.charts-row{grid-template-columns:1fr}
+.page-hdr{flex-direction:column;align-items:flex-start}
+.menu-toggle{display:block!important}
+}
+.menu-toggle{display:none;background:none;border:none;font-size:22px;cursor:pointer;padding:4px}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ============================================================
+// MDM RICE STOCK MANAGEMENT - COMPLETE SINGLE FILE APPLICATION
+// ============================================================
+
+// === DATA STORE ===
+const Store = {
+  currentUser: JSON.parse(localStorage.getItem('mdm_user')) || null,
+  currentPage: 'login',
+  sidebarOpen: false,
+  toasts: [],
+
+  users: JSON.parse(localStorage.getItem('mdm_users')) || [
+    { id: 'U1', name: 'Admin User', email: 'admin@mdm.gov.in', password: 'admin123', role: 'admin', phone: '9876543210', isActive: true, createdAt: '2024-01-01' }
+  ],
+
+  schools: JSON.parse(localStorage.getItem('mdm_schools')) || [
+    { id:'S1',code:'SCH001',name:'Govt Primary School, Thiruvanmiyur',type:'Primary',category:'Government',address:{street:'Main Road',village:'Thiruvanmiyur',block:'Mylapore',district:'Chennai',state:'Tamil Nadu',pincode:'600041'},headmaster:{name:'Mr. Rajesh Kumar',phone:'9876543211',email:'rajesh@school.in'},students:{boys:120,girls:115,total:235},quota:520,cook:{name:'Lakshmi',phone:'9876543220',helpers:2},facilities:{kitchen:true,store:true,gas:true},active:true,createdAt:'2024-01-15'},
+    { id:'S2',code:'SCH002',name:'Govt Middle School, Adyar',type:'Middle',category:'Government',address:{street:'Gandhi Road',village:'Adyar',block:'Adyar',district:'Chennai',state:'Tamil Nadu',pincode:'600020'},headmaster:{name:'Mrs. Priya Devi',phone:'9876543212',email:'priya@school.in'},students:{boys:200,girls:180,total:380},quota:836,cook:{name:'Saraswathi',phone:'9876543221',helpers:3},facilities:{kitchen:true,store:true,gas:true},active:true,createdAt:'2024-01-20'},
+    { id:'S3',code:'SCH003',name:'Govt High School, Tambaram',type:'High School',category:'Government',address:{street:'Station Road',village:'Tambaram',block:'Tambaram',district:'Kanchipuram',state:'Tamil Nadu',pincode:'600045'},headmaster:{name:'Mr. Senthil Kumar',phone:'9876543213',email:'senthil@school.in'},students:{boys:350,girls:320,total:670},quota:1474,cook:{name:'Meena',phone:'9876543222',helpers:4},facilities:{kitchen:true,store:true,gas:true},active:true,createdAt:'2024-02-01'},
+    { id:'S4',code:'SCH004',name:'Aided Primary School, Velachery',type:'Primary',category:'Aided',address:{street:'VGP Road',village:'Velachery',block:'Mylapore',district:'Chennai',state:'Tamil Nadu',pincode:'600042'},headmaster:{name:'Mrs. Kavitha',phone:'9876543214',email:'kavitha@school.in'},students:{boys:80,girls:90,total:170},quota:374,cook:{name:'Valli',phone:'9876543223',helpers:2},facilities:{kitchen:true,store:false,gas:true},active:true,createdAt:'2024-02-10'},
+    { id:'S5',code:'SCH005',name:'Corporation School, T Nagar',type:'Elementary',category:'Corporation',address:{street:'Usman Road',village:'T Nagar',block:'Kodambakkam',district:'Chennai',state:'Tamil Nadu',pincode:'600017'},headmaster:{name:'Mr. Suresh Babu',phone:'9876543215',email:'suresh@school.in'},students:{boys:150,girls:160,total:310},quota:682,cook:{name:'Anjalai',phone:'9876543224',helpers:3},facilities:{kitchen:true,store:true,gas:true},active:true,createdAt:'2024-02-15'},
+    { id:'S6',code:'SCH006',name:'Govt Hr Sec School, Madurai',type:'Higher Secondary',category:'Government',address:{street:'TPK Road',village:'Goripalayam',block:'Madurai South',district:'Madurai',state:'Tamil Nadu',pincode:'625002'},headmaster:{name:'Dr. Murugan',phone:'9876543216',email:'murugan@school.in'},students:{boys:500,girls:480,total:980},quota:2156,cook:{name:'Selvi',phone:'9876543225',helpers:5},facilities:{kitchen:true,store:true,gas:true},active:true,createdAt:'2024-03-01'},
+    { id:'S7',code:'SCH007',name:'Govt Middle School, Coimbatore',type:'Middle',category:'Government',address:{street:'Avinashi Road',village:'RS Puram',block:'Coimbatore North',district:'Coimbatore',state:'Tamil Nadu',pincode:'641002'},headmaster:{name:'Mrs. Janaki',phone:'9876543217',email:'janaki@school.in'},students:{boys:180,girls:175,total:355},quota:781,cook:{name:'Parvathi',phone:'9876543226',helpers:3},facilities:{kitchen:true,store:true,gas:false},active:true,createdAt:'2024-03-10'},
+    { id:'S8',code:'SCH008',name:'Municipal Primary School, Salem',type:'Primary',category:'Municipal',address:{street:'Cherry Road',village:'Fairlands',block:'Salem Urban',district:'Salem',state:'Tamil Nadu',pincode:'636016'},headmaster:{name:'Mr. Balasubramanian',phone:'9876543218',email:'bala@school.in'},students:{boys:95,girls:100,total:195},quota:429,cook:{name:'Malar',phone:'9876543227',helpers:2},facilities:{kitchen:true,store:false,gas:true},active:true,createdAt:'2024-03-15'}
+  ],
+
+  stock: JSON.parse(localStorage.getItem('mdm_stock')) || [
+    {id:'ST1',schoolId:'S1',type:'received',qty:520,date:'2024-11-05',month:11,year:2024,riceType:'Raw Rice',source:'Civil Supplies',invoice:'INV-SCH001-11',vehicle:'TN01AB1234',remarks:'Monthly supply',enteredBy:'Admin User'},
+    {id:'ST2',schoolId:'S1',type:'consumed',qty:312,date:'2024-11-20',month:11,year:2024,riceType:'Raw Rice',source:'',invoice:'',vehicle:'',remarks:'Consumed till 20th',enteredBy:'Admin User'},
+    {id:'ST3',schoolId:'S2',type:'received',qty:836,date:'2024-11-05',month:11,year:2024,riceType:'Raw Rice',source:'Civil Supplies',invoice:'INV-SCH002-11',vehicle:'TN01CD5678',remarks:'Monthly supply',enteredBy:'Admin User'},
+    {id:'ST4',schoolId:'S2',type:'consumed',qty:502,date:'2024-11-20',month:11,year:2024,riceType:'Raw Rice',source:'',invoice:'',vehicle:'',remarks:'Consumed till 20th',enteredBy:'Admin User'},
+    {id:'ST5',schoolId:'S3',type:'received',qty:1474,date:'2024-11-05',month:11,year:2024,riceType:'Boiled Rice',source:'FCI',invoice:'INV-SCH003-11',vehicle:'TN02EF9012',remarks:'Monthly supply',enteredBy:'Admin User'},
+    {id:'ST6',schoolId:'S3',type:'consumed',qty:884,date:'2024-11-20',month:11,year:2024,riceType:'Boiled Rice',source:'',invoice:'',vehicle:'',remarks:'Consumed till 20th',enteredBy:'Admin User'},
+    {id:'ST7',schoolId:'S3',type:'damaged',qty:15,date:'2024-11-18',month:11,year:2024,riceType:'Boiled Rice',source:'',invoice:'',vehicle:'',remarks:'Water damage',enteredBy:'Admin User'},
+    {id:'ST8',schoolId:'S4',type:'received',qty:374,date:'2024-11-06',month:11,year:2024,riceType:'Raw Rice',source:'Block Office',invoice:'INV-SCH004-11',vehicle:'TN03GH3456',remarks:'Monthly supply',enteredBy:'Admin User'},
+    {id:'ST9',schoolId:'S4',type:'consumed',qty:224,date:'2024-11-20',month:11,year:2024,riceType:'Raw Rice',source:'',invoice:'',vehicle:'',remarks:'Consumed till 20th',enteredBy:'Admin User'},
+    {id:'ST10',schoolId:'S5',type:'received',qty:682,date:'2024-11-05',month:11,year:2024,riceType:'Fortified Rice',source:'Civil Supplies',invoice:'INV-SCH005-11',vehicle:'TN04IJ7890',remarks:'Monthly supply',enteredBy:'Admin User'},
+    {id:'ST11',schoolId:'S5',type:'consumed',qty:409,date:'2024-11-20',month:11,year:2024,riceType:'Fortified Rice',source:'',invoice:'',vehicle:'',remarks:'Consumed till 20th',enteredBy:'Admin User'},
+    {id:'ST12',schoolId:'S6',type:'received',qty:2156,date:'2024-11-04',month:11,year:2024,riceType:'Raw Rice',source:'FCI',invoice:'INV-SCH006-11',vehicle:'TN05KL1234',remarks:'Monthly supply',enteredBy:'Admin User'},
+    {id:'ST13',schoolId:'S6',type:'consumed',qty:1294,date:'2024-11-20',month:11,year:2024,riceType:'Raw Rice',source:'',invoice:'',vehicle:'',remarks:'Consumed till 20th',enteredBy:'Admin User'},
+    {id:'ST14',schoolId:'S7',type:'received',qty:781,date:'2024-11-06',month:11,year:2024,riceType:'Raw Rice',source:'Civil Supplies',invoice:'INV-SCH007-11',vehicle:'TN06MN5678',remarks:'Monthly supply',enteredBy:'Admin User'},
+    {id:'ST15',schoolId:'S7',type:'consumed',qty:469,date:'2024-11-20',month:11,year:2024,riceType:'Raw Rice',source:'',invoice:'',vehicle:'',remarks:'Consumed till 20th',enteredBy:'Admin User'},
+    {id:'ST16',schoolId:'S8',type:'received',qty:429,date:'2024-11-07',month:11,year:2024,riceType:'Raw Rice',source:'Block Office',invoice:'INV-SCH008-11',vehicle:'TN07OP9012',remarks:'Monthly supply',enteredBy:'Admin User'},
+    {id:'ST17',schoolId:'S8',type:'consumed',qty:257,date:'2024-11-20',month:11,year:2024,riceType:'Raw Rice',source:'',invoice:'',vehicle:'',remarks:'Consumed till 20th',enteredBy:'Admin User'}
+  ],
+
+  distributions: JSON.parse(localStorage.getItem('mdm_dist')) || [
+    {id:'D1',schoolId:'S1',allocQty:520,delQty:520,date:'2024-11-05',month:11,year:2024,status:'delivered',invoice:'DIST-001',vehicle:'TN01AB1234',driver:'Ramu',driverPhone:'9876500001',receivedBy:'Mr. Rajesh Kumar',designation:'Headmaster',remarks:'On time delivery',createdBy:'Admin User'},
+    {id:'D2',schoolId:'S2',allocQty:836,delQty:836,date:'2024-11-05',month:11,year:2024,status:'delivered',invoice:'DIST-002',vehicle:'TN01CD5678',driver:'Kumar',driverPhone:'9876500002',receivedBy:'Mrs. Priya Devi',designation:'Headmaster',remarks:'',createdBy:'Admin User'},
+    {id:'D3',schoolId:'S3',allocQty:1474,delQty:1474,date:'2024-11-05',month:11,year:2024,status:'delivered',invoice:'DIST-003',vehicle:'TN02EF9012',driver:'Selvam',driverPhone:'9876500003',receivedBy:'Mr. Senthil Kumar',designation:'Headmaster',remarks:'',createdBy:'Admin User'},
+    {id:'D4',schoolId:'S4',allocQty:374,delQty:374,date:'2024-11-06',month:11,year:2024,status:'delivered',invoice:'DIST-004',vehicle:'TN03GH3456',driver:'Murugan',driverPhone:'9876500004',receivedBy:'Mrs. Kavitha',designation:'Headmaster',remarks:'Slight delay',createdBy:'Admin User'},
+    {id:'D5',schoolId:'S5',allocQty:682,delQty:682,date:'2024-11-05',month:11,year:2024,status:'dispatched',invoice:'DIST-005',vehicle:'TN04IJ7890',driver:'Ravi',driverPhone:'9876500005',receivedBy:'',designation:'',remarks:'In transit',createdBy:'Admin User'},
+    {id:'D6',schoolId:'S6',allocQty:2156,delQty:0,date:'2024-12-04',month:12,year:2024,status:'planned',invoice:'DIST-006',vehicle:'',driver:'',driverPhone:'',receivedBy:'',designation:'',remarks:'December allocation',createdBy:'Admin User'},
+    {id:'D7',schoolId:'S7',allocQty:781,delQty:0,date:'2024-12-05',month:12,year:2024,status:'planned',invoice:'DIST-007',vehicle:'',driver:'',driverPhone:'',receivedBy:'',designation:'',remarks:'December allocation',createdBy:'Admin User'}
+  ],
+
+  save() {
+    localStorage.setItem('mdm_users', JSON.stringify(this.users));
+    localStorage.setItem('mdm_schools', JSON.stringify(this.schools));
+    localStorage.setItem('mdm_stock', JSON.stringify(this.stock));
+    localStorage.setItem('mdm_dist', JSON.stringify(this.distributions));
+    if (this.currentUser) localStorage.setItem('mdm_user', JSON.stringify(this.currentUser));
+  },
+
+  genId() { return 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6); },
+
+  getSchool(id) { return this.schools.find(s => s.id === id); },
+  getSchoolName(id) { const s = this.getSchool(id); return s ? s.name : 'Unknown'; },
+  getSchoolCode(id) { const s = this.getSchool(id); return s ? s.code : '-'; }
+};
+
+// === TOAST ===
+function showToast(msg, type = 'success') {
+  const id = Date.now();
+  Store.toasts.push({ id, msg, type });
+  renderToasts();
+  setTimeout(() => {
+    Store.toasts = Store.toasts.filter(t => t.id !== id);
+    renderToasts();
+  }, 3000);
+}
+
+function renderToasts() {
+  let c = document.getElementById('toast-container');
+  if (!c) { c = document.createElement('div'); c.id = 'toast-container'; c.className = 'toast-container'; document.body.appendChild(c); }
+  c.innerHTML = Store.toasts.map(t => `<div class="toast toast-${t.type}">${t.msg}</div>`).join('');
+}
+
+// === NAVIGATION ===
+function navigate(page) {
+  Store.currentPage = page;
+  Store.sidebarOpen = false;
+  render();
+  window.scrollTo(0, 0);
+}
+
+// === RENDER ===
+function render() {
+  const app = document.getElementById('app');
+  if (!Store.currentUser) {
+    Store.currentPage = 'login';
+    app.innerHTML = renderLogin();
+  } else {
+    if (Store.currentPage === 'login') Store.currentPage = 'dashboard';
+    app.innerHTML = renderApp();
+  }
+  attachEvents();
+}
+
+// === LOGIN ===
+function renderLogin() {
+  return `
+  <div class="login-page">
+    <div class="login-card">
+      <div class="login-hdr">
+        <div class="l-icon">🍚</div>
+        <h2>MDM Rice Stock</h2>
+        <p>Management System - Admin Panel</p>
+      </div>
+      <div id="login-error"></div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" class="form-control" id="loginEmail" placeholder="admin@mdm.gov.in" required value="admin@mdm.gov.in">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" class="form-control" id="loginPass" placeholder="Enter password" required value="admin123">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">🔐 Sign In</button>
+      </form>
+      <div class="demo-info">
+        <strong>Demo Login:</strong> admin@mdm.gov.in / admin123
+      </div>
+    </div>
+  </div>`;
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value;
+  const pass = document.getElementById('loginPass').value;
+  const user = Store.users.find(u => u.email === email && u.password === pass);
+  if (user) {
+    Store.currentUser = { id: user.id, name: user.name, email: user.email, role: user.role };
+    Store.save();
+    showToast('Welcome back, ' + user.name + '!');
+    navigate('dashboard');
+  } else {
+    document.getElementById('login-error').innerHTML = '<div class="alert alert-err">Invalid email or password</div>';
+  }
+}
+
+function logout() {
+  Store.currentUser = null;
+  localStorage.removeItem('mdm_user');
+  showToast('Logged out successfully', 'info');
+  navigate('login');
+}
+
+// === APP LAYOUT ===
+function renderApp() {
+  return `
+  <div class="app">
+    ${renderSidebar()}
+    <div class="main">
+      ${renderTopbar()}
+      <div class="content">
+        ${renderPage()}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderSidebar() {
+  const items = [
+    { page: 'dashboard', icon: '📊', label: 'Dashboard' },
+    { page: 'schools', icon: '🏫', label: 'Schools List' },
+    { page: 'stock', icon: '🍚', label: 'Rice Stock' },
+    { page: 'distribution', icon: '🚛', label: 'Distribution' },
+    { page: 'reports', icon: '📈', label: 'Reports' },
+  ];
+  const mgmt = [
+    { page: 'addSchool', icon: '➕', label: 'Add School' },
+    { page: 'addStock', icon: '📥', label: 'Add Stock Entry' },
+    { page: 'addDist', icon: '📦', label: 'New Distribution' },
+  ];
+  return `
+  <div class="sidebar ${Store.sidebarOpen ? 'open' : ''}" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">🍚</div>
+      <div class="logo-text"><h2>MDM Rice Stock</h2><p>Management System</p></div>
+    </div>
+    <div class="nav-title">Main Menu</div>
+    ${items.map(i => `<button class="nav-item ${Store.currentPage === i.page ? 'active' : ''}" onclick="navigate('${i.page}')"><span class="nav-icon">${i.icon}</span>${i.label}</button>`).join('')}
+    <div class="nav-title">Management</div>
+    ${mgmt.map(i => `<button class="nav-item ${Store.currentPage === i.page ? 'active' : ''}" onclick="navigate('${i.page}')"><span class="nav-icon">${i.icon}</span>${i.label}</button>`).join('')}
+  </div>`;
+}
+
+function renderTopbar() {
+  const titles = { dashboard:'Dashboard', schools:'Schools Management', stock:'Rice Stock Management', distribution:'Distribution Management', reports:'Reports & Analytics', addSchool:'Add New School', editSchool:'Edit School', addStock:'Add Stock Entry', addDist:'New Distribution', schoolDetail:'School Details' };
+  const u = Store.currentUser;
+  return `
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="menu-toggle" onclick="Store.sidebarOpen=!Store.sidebarOpen;render()">☰</button>
+      <h1>${titles[Store.currentPage] || 'MDM Rice Stock'}</h1>
+    </div>
+    <div class="topbar-right">
+      <div class="user-badge">
+        <div style="text-align:right"><div class="user-name">${u.name}</div><div class="user-role">${u.role}</div></div>
+        <div class="avatar">${u.name.charAt(0)}</div>
+      </div>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>`;
+}
+
+function renderPage() {
+  switch(Store.currentPage) {
+    case 'dashboard': return renderDashboard();
+    case 'schools': return renderSchools();
+    case 'addSchool': return renderSchoolForm();
+    case 'editSchool': return renderSchoolForm(Store._editSchoolId);
+    case 'schoolDetail': return renderSchoolDetail(Store._viewSchoolId);
+    case 'stock': return renderStock();
+    case 'addStock': return renderStockForm();
+    case 'distribution': return renderDistribution();
+    case 'addDist': return renderDistForm();
+    case 'reports': return renderReports();
+    default: return renderDashboard();
+  }
+}
+
+// === DASHBOARD ===
+function renderDashboard() {
+  const activeSchools = Store.schools.filter(s => s.active);
+  const totalStudents = activeSchools.reduce((a, s) => a + s.students.total, 0);
+  const totalBoys = activeSchools.reduce((a, s) => a + s.students.boys, 0);
+  const totalGirls = activeSchools.reduce((a, s) => a + s.students.girls, 0);
+  const totalQuota = activeSchools.reduce((a, s) => a + s.quota, 0);
+
+  const now = new Date();
+  const cm = now.getMonth() + 1, cy = now.getFullYear();
+  const monthStock = Store.stock.filter(s => s.month === cm && s.year === cy);
+  const received = monthStock.filter(s => s.type === 'received').reduce((a, s) => a + s.qty, 0);
+  const consumed = monthStock.filter(s => s.type === 'consumed').reduce((a, s) => a + s.qty, 0);
+  const damaged = monthStock.filter(s => s.type === 'damaged').reduce((a, s) => a + s.qty, 0);
+  const balance = received - consumed - damaged;
+
+  // School type counts
+  const typeCounts = {};
+  activeSchools.forEach(s => { typeCounts[s.type] = (typeCounts[s.type] || 0) + 1; });
+
+  const colors = ['#2563eb','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4'];
+  const maxTypeCount = Math.max(...Object.values(typeCounts), 1);
+
+  // Donut data
+  const donutItems = [
+    { label: 'Received', value: received, color: '#2563eb' },
+    { label: 'Consumed', value: consumed, color: '#10b981' },
+    { label: 'Damaged', value: damaged, color: '#ef4444' },
+    { label: 'Balance', value: Math.max(balance, 0), color: '#f59e0b' }
+  ];
+  const donutTotal = donutItems.reduce((a, d) => a + d.value, 0) || 1;
+
+  return `
+  <div class="stats">
+    <div class="stat"><div class="stat-icon si-blue">🏫</div><div><h4>Total Schools</h4><div class="val">${activeSchools.length}</div><div class="sub">Active in system</div></div></div>
+    <div class="stat"><div class="stat-icon si-green">👨‍🎓</div><div><h4>Total Students</h4><div class="val">${totalStudents.toLocaleString()}</div><div class="sub">B: ${totalBoys} | G: ${totalGirls}</div></div></div>
+    <div class="stat"><div class="stat-icon si-yellow">🍚</div><div><h4>Rice Received</h4><div class="val">${received.toLocaleString()} KG</div><div class="sub">This month</div></div></div>
+    <div class="stat"><div class="stat-icon si-cyan">📦</div><div><h4>Current Balance</h4><div class="val">${balance.toLocaleString()} KG</div><div class="sub">Available stock</div></div></div>
+    <div class="stat"><div class="stat-icon si-green">✅</div><div><h4>Consumed</h4><div class="val">${consumed.toLocaleString()} KG</div><div class="sub">This month</div></div></div>
+    <div class="stat"><div class="stat-icon si-red">📋</div><div><h4>Monthly Quota</h4><div class="val">${totalQuota.toLocaleString()} KG</div><div class="sub">All schools</div></div></div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-box">
+      <h3>📊 Rice Stock Overview (This Month)</h3>
+      <div class="donut-chart">
+        <svg class="donut-visual" viewBox="0 0 140 140">
+          ${(() => {
+            let cumPct = 0;
+            return donutItems.map(d => {
+              const pct = d.value / donutTotal;
+              const start = cumPct;
+              cumPct += pct;
+              const r = 55;
+              const circ = 2 * Math.PI * r;
+              return `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${d.color}" stroke-width="24"
+                stroke-dasharray="${pct * circ} ${circ}" stroke-dashoffset="${-start * circ}"
+                transform="rotate(-90 70 70)" />`;
+            }).join('');
+          })()}
+          <text x="70" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">${(received > 0 ? ((consumed/received)*100).toFixed(0) : 0)}%</text>
+          <text x="70" y="82" text-anchor="middle" font-size="9" fill="#64748b">Used</text>
+        </svg>
+        <div class="donut-legend">
+          ${donutItems.map(d => `<div class="legend-item"><div class="legend-dot" style="background:${d.color}"></div><span>${d.label}: <strong>${d.value.toLocaleString()} KG</strong></span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="chart-box">
+      <h3>🏫 Schools by Type</h3>
+      <div class="bar-chart">
+        ${Object.entries(typeCounts).map(([type, count], i) => `
+          <div class="bar-col">
+            <div class="bar-val">${count}</div>
+            <div class="bar" style="height:${(count/maxTypeCount)*140}px;background:${colors[i % colors.length]}"></div>
+            <div class="bar-label">${type}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>⚡ Quick Actions</h3></div>
+    <div class="card-body">
+      <div class="quick-actions">
+        <button class="btn btn-primary" onclick="navigate('addSchool')">➕ Add School</button>
+        <button class="btn btn-success" onclick="navigate('addStock')">📥 Add Stock Entry</button>
+        <button class="btn btn-warning" onclick="navigate('addDist')">🚛 New Distribution</button>
+        <button class="btn btn-outline" onclick="navigate('reports')">📈 View Reports</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>🏫 Recent Schools</h3><button class="btn btn-sm btn-outline" onclick="navigate('schools')">View All →</button></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Code</th><th>School Name</th><th>Type</th><th>District</th><th>Students</th><th>Quota</th></tr></thead>
+        <tbody>
+          ${activeSchools.slice(0, 5).map(s => `
+            <tr style="cursor:pointer" onclick="Store._viewSchoolId='${s.id}';navigate('schoolDetail')">
+              <td><strong>${s.code}</strong></td>
+              <td>${s.name}</td>
+              <td><span class="badge b-primary">${s.type}</span></td>
+              <td>${s.address.district}</td>
+              <td>${s.students.total}</td>
+              <td><strong>${s.quota} KG</strong></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// === SCHOOLS LIST ===
+function renderSchools() {
+  const search = (Store._schoolSearch || '').toLowerCase();
+  const typeF = Store._schoolTypeFilter || '';
+  const catF = Store._schoolCatFilter || '';
+
+  let filtered = Store.schools.filter(s => {
+    if (search && !s.name.toLowerCase().includes(search) && !s.code.toLowerCase().includes(search) && !s.address.village.toLowerCase().includes(search) && !s.address.district.toLowerCase().includes(search)) return false;
+    if (typeF && s.type !== typeF) return false;
+    if (catF && s.category !== catF) return false;
+    return true;
+  });
+
+  const page = Store._schoolPage || 1;
+  const perPage = 10;
+  const totalPages = Math.ceil(filtered.length / perPage);
+  const paged = filtered.slice((page - 1) * perPage, page * perPage);
+
+  return `
+  <div class="page-hdr">
+    <div><h2>🏫 Schools List</h2><p>Manage all ${Store.schools.filter(s=>s.active).length} schools enrolled in MDM program</p></div>
+    <button class="btn btn-primary" onclick="navigate('addSchool')">➕ Add New School</button>
+  </div>
+
+  <div class="filters">
+    <div class="search-box">
+      <span class="s-icon">🔍</span>
+      <input type="text" placeholder="Search by name, code, village, district..." id="schoolSearch" value="${Store._schoolSearch || ''}" oninput="Store._schoolSearch=this.value;Store._schoolPage=1;render()">
+    </div>
+    <select class="filter-sel" id="schoolTypeF" onchange="Store._schoolTypeFilter=this.value;Store._schoolPage=1;render()">
+      <option value="">All Types</option>
+      <option value="Primary" ${typeF==='Primary'?'selected':''}>Primary</option>
+      <option value="Middle" ${typeF==='Middle'?'selected':''}>Middle</option>
+      <option value="High School" ${typeF==='High School'?'selected':''}>High School</option>
+      <option value="Higher Secondary" ${typeF==='Higher Secondary'?'selected':''}>Higher Secondary</option>
+      <option value="Elementary" ${typeF==='Elementary'?'selected':''}>Elementary</option>
+    </select>
+    <select class="filter-sel"
